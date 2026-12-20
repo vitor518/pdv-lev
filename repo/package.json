@@ -1,0 +1,11 @@
+{
+  "name": "plataforma-monorepo",
+  "private": true,
+  "packageManager": "pnpm@10.0.0",
+  "scripts": {
+    "dev:admin": "pnpm --filter @plataforma/admin dev",
+    "build:admin": "pnpm --filter @plataforma/admin build",
+    "typecheck": "pnpm --filter @plataforma/admin typecheck",
+    "gen:api": "pnpm --filter @plataforma/api gen"
+  }
+}

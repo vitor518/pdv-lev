@@ -1,0 +1,26 @@
+# Segredos: NUNCA versionar
+.env
+.env.*
+!.env.example
+*.pem
+*.p12
+*.pfx
+*.jks
+*.key
+
+# Backend
+apps/api/target/
+*.log
+.idea/
+*.iml
+
+# Frontend
+node_modules/
+.next/
+out/
+*.tsbuildinfo
+next-env.d.ts
+.pnpm-store/
+
+# Sistema
+.DS_Store

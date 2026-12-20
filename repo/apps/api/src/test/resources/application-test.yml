@@ -1,0 +1,22 @@
+app:
+  swagger:
+    enabled: true
+  refresh:
+    cookie-secure: false
+  jwt:
+    secret: dGVzdC1vbmx5LXNlY3JldC1ub3QtZm9yLXByb2R1Y3Rpb24tMDEyMzQ1Njc4OQ==
+  cors:
+    allowed-origins: http://localhost:3000
+  bootstrap:
+    admin-email: ""
+    admin-password: ""
+  security:
+    login-max-failures: 5
+    login-lockout: PT15M
+    auth-rate-limit-per-minute: 100000
+spring:
+  datasource:
+    # sobrescritos por @DynamicPropertySource (Testcontainers)
+    url: jdbc:postgresql://localhost:5432/unused
+    username: unused
+    password: unused

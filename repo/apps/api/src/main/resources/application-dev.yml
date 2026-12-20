@@ -1,0 +1,8 @@
+logging:
+  level:
+    app.plataforma: DEBUG
+app:
+  swagger:
+    enabled: true
+  refresh:
+    cookie-secure: false

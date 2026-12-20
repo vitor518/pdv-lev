@@ -1,0 +1,446 @@
+openapi: 3.0.3
+info:
+  title: Plataforma API
+  version: v1
+  description: >
+    Contrato da API (fonte unica). Os tipos TypeScript do frontend sao gerados daqui (pnpm gen:api) e o teste
+    OpenApiContractIT garante que o backend expoe exatamente estas operacoes.
+servers:
+  - url: http://localhost:8080
+security:
+  - bearer: []
+paths:
+  /api/v1/auth/login:
+    post:
+      operationId: login
+      security: []
+      requestBody: { required: true, content: { application/json: { schema: { $ref: '#/components/schemas/LoginRequest' } } } }
+      responses:
+        '200': { description: OK, content: { application/json: { schema: { $ref: '#/components/schemas/AuthResponse' } } } }
+        '400': { $ref: '#/components/responses/Problem' }
+        '401': { $ref: '#/components/responses/Problem' }
+        '429': { $ref: '#/components/responses/Problem' }
+  /api/v1/auth/refresh:
+    post:
+      operationId: refresh
+      security: []
+      requestBody: { required: false, content: { application/json: { schema: { $ref: '#/components/schemas/RefreshRequest' } } } }
+      responses:
+        '200': { description: OK, content: { application/json: { schema: { $ref: '#/components/schemas/AuthResponse' } } } }
+        '401': { $ref: '#/components/responses/Problem' }
+        '403': { $ref: '#/components/responses/Problem' }
+  /api/v1/auth/logout:
+    post:
+      operationId: logout
+      security: []
+      requestBody: { required: false, content: { application/json: { schema: { $ref: '#/components/schemas/RefreshRequest' } } } }
+      responses: { '204': { description: Sem conteudo } }
+  /api/v1/auth/logout-all:
+    post:
+      operationId: logoutAll
+      responses: { '204': { description: Sem conteudo } }
+  /api/v1/usuario/perfil:
+    get:
+      operationId: perfil
+      responses: { '200': { description: OK, content: { application/json: { schema: { $ref: '#/components/schemas/UsuarioResumo' } } } } }
+    put:
+      operationId: atualizarPerfil
+      requestBody: { required: true, content: { application/json: { schema: { $ref: '#/components/schemas/PerfilRequest' } } } }
+      responses: { '200': { description: OK, content: { application/json: { schema: { $ref: '#/components/schemas/UsuarioResumo' } } } } }
+  /api/v1/usuario/senha:
+    post:
+      operationId: trocarSenha
+      requestBody: { required: true, content: { application/json: { schema: { $ref: '#/components/schemas/TrocaSenhaRequest' } } } }
+      responses: { '204': { description: Sem conteudo }, '422': { $ref: '#/components/responses/Problem' } }
+  /api/v1/usuarios:
+    get:
+      operationId: listarUsuarios
+      description: "Permissao: usuario:gerir"
+      responses: { '200': { description: OK, content: { application/json: { schema: { type: array, items: { $ref: '#/components/schemas/UsuarioResumo' } } } } } }
+    post:
+      operationId: criarUsuario
+      description: "Permissao: usuario:gerir. Nao concede papel acima do nivel do ator."
+      requestBody: { required: true, content: { application/json: { schema: { $ref: '#/components/schemas/CriarUsuarioRequest' } } } }
+      responses: { '201': { description: Criado, content: { application/json: { schema: { $ref: '#/components/schemas/UsuarioResumo' } } } } }
+  /api/v1/usuarios/{id}:
+    patch:
+      operationId: atualizarUsuario
+      parameters: [ { $ref: '#/components/parameters/Id' } ]
+      requestBody: { required: true, content: { application/json: { schema: { $ref: '#/components/schemas/AtualizarUsuarioRequest' } } } }
+      responses: { '200': { description: OK, content: { application/json: { schema: { $ref: '#/components/schemas/UsuarioResumo' } } } } }
+  /api/v1/papeis:
+    get:
+      operationId: papeis
+      responses: { '200': { description: OK, content: { application/json: { schema: { type: array, items: { $ref: '#/components/schemas/PapelResponse' } } } } } }
+  /api/v1/auditoria:
+    get:
+      operationId: listarAuditoria
+      description: "Permissao: auditoria:ler"
+      parameters:
+        - { name: acao, in: query, schema: { type: string } }
+        - { name: page, in: query, schema: { type: integer, default: 0 } }
+        - { name: size, in: query, schema: { type: integer, default: 20 } }
+      responses: { '200': { description: OK } }
+  /api/v1/categorias:
+    get:
+      operationId: categorias
+      responses: { '200': { description: OK, content: { application/json: { schema: { type: array, items: { $ref: '#/components/schemas/CategoriaResponse' } } } } } }
+    post:
+      operationId: criarCategoria
+      requestBody: { required: true, content: { application/json: { schema: { $ref: '#/components/schemas/CategoriaRequest' } } } }
+      responses: { '201': { description: Criado, content: { application/json: { schema: { $ref: '#/components/schemas/CategoriaResponse' } } } } }
+  /api/v1/categorias/{id}:
+    put:
+      operationId: atualizarCategoria
+      parameters: [ { $ref: '#/components/parameters/Id' } ]
+      requestBody: { required: true, content: { application/json: { schema: { $ref: '#/components/schemas/CategoriaRequest' } } } }
+      responses: { '200': { description: OK, content: { application/json: { schema: { $ref: '#/components/schemas/CategoriaResponse' } } } } }
+    delete:
+      operationId: excluirCategoria
+      parameters: [ { $ref: '#/components/parameters/Id' } ]
+      responses: { '204': { description: Sem conteudo }, '409': { $ref: '#/components/responses/Problem' } }
+  /api/v1/produtos:
+    get:
+      operationId: produtos
+      parameters:
+        - { name: nome, in: query, schema: { type: string } }
+        - { name: categoriaId, in: query, schema: { type: string, format: uuid } }
+        - { name: status, in: query, schema: { $ref: '#/components/schemas/StatusProduto' } }
+        - { name: precoMin, in: query, schema: { type: number } }
+        - { name: precoMax, in: query, schema: { type: number } }
+        - { name: estoqueBaixo, in: query, schema: { type: boolean, default: false } }
+        - { name: page, in: query, schema: { type: integer, default: 0 } }
+        - { name: size, in: query, schema: { type: integer, default: 20, maximum: 100 } }
+        - { name: sort, in: query, schema: { type: string, example: 'nome,asc' } }
+      responses: { '200': { description: OK, content: { application/json: { schema: { $ref: '#/components/schemas/PageProduto' } } } } }
+    post:
+      operationId: criarProduto
+      requestBody: { required: true, content: { application/json: { schema: { $ref: '#/components/schemas/ProdutoCreateRequest' } } } }
+      responses: { '201': { description: Criado, content: { application/json: { schema: { $ref: '#/components/schemas/ProdutoResponse' } } } } }
+  /api/v1/produtos/{id}:
+    get:
+      operationId: produto
+      parameters: [ { $ref: '#/components/parameters/Id' } ]
+      responses: { '200': { description: OK, content: { application/json: { schema: { $ref: '#/components/schemas/ProdutoResponse' } } } }, '404': { $ref: '#/components/responses/Problem' } }
+    put:
+      operationId: atualizarProduto
+      description: Nao altera o saldo de estoque (use o ajuste).
+      parameters: [ { $ref: '#/components/parameters/Id' } ]
+      requestBody: { required: true, content: { application/json: { schema: { $ref: '#/components/schemas/ProdutoUpdateRequest' } } } }
+      responses: { '200': { description: OK, content: { application/json: { schema: { $ref: '#/components/schemas/ProdutoResponse' } } } } }
+    delete:
+      operationId: excluirProduto
+      parameters: [ { $ref: '#/components/parameters/Id' } ]
+      responses: { '204': { description: Sem conteudo } }
+  /api/v1/produtos/{id}/estoque/ajuste:
+    post:
+      operationId: ajustarEstoque
+      description: "Permissao: estoque:movimentar. Nunca deixa o saldo negativo."
+      parameters: [ { $ref: '#/components/parameters/Id' } ]
+      requestBody: { required: true, content: { application/json: { schema: { $ref: '#/components/schemas/AjusteEstoqueRequest' } } } }
+      responses: { '200': { description: OK, content: { application/json: { schema: { $ref: '#/components/schemas/ProdutoResponse' } } } }, '409': { $ref: '#/components/responses/Problem' } }
+  /api/v1/clientes:
+    get:
+      operationId: listarClientes
+      parameters:
+        - { name: busca, in: query, schema: { type: string } }
+        - { name: page, in: query, schema: { type: integer, default: 0 } }
+        - { name: size, in: query, schema: { type: integer, default: 20, maximum: 100 } }
+        - { name: sort, in: query, schema: { type: string } }
+      responses: { '200': { description: OK, content: { application/json: { schema: { $ref: '#/components/schemas/PageCliente' } } } } }
+    post:
+      operationId: criarCliente
+      requestBody: { required: true, content: { application/json: { schema: { $ref: '#/components/schemas/ClienteRequest' } } } }
+      responses: { '201': { description: Criado, content: { application/json: { schema: { $ref: '#/components/schemas/ClienteResponse' } } } } }
+  /api/v1/clientes/{id}:
+    get:
+      operationId: buscarCliente
+      parameters: [ { $ref: '#/components/parameters/Id' } ]
+      responses: { '200': { description: OK, content: { application/json: { schema: { $ref: '#/components/schemas/ClienteResponse' } } } } }
+    put:
+      operationId: atualizarCliente
+      parameters: [ { $ref: '#/components/parameters/Id' } ]
+      requestBody: { required: true, content: { application/json: { schema: { $ref: '#/components/schemas/ClienteRequest' } } } }
+      responses: { '200': { description: OK, content: { application/json: { schema: { $ref: '#/components/schemas/ClienteResponse' } } } } }
+    delete:
+      operationId: excluirCliente
+      parameters: [ { $ref: '#/components/parameters/Id' } ]
+      responses: { '204': { description: Sem conteudo } }
+  /api/v1/vendas:
+    get:
+      operationId: listarVendas
+      parameters:
+        - { name: dataInicio, in: query, schema: { type: string, format: date } }
+        - { name: dataFim, in: query, schema: { type: string, format: date } }
+        - { name: page, in: query, schema: { type: integer, default: 0 } }
+        - { name: size, in: query, schema: { type: integer, default: 20, maximum: 100 } }
+        - { name: sort, in: query, schema: { type: string, default: 'data,desc' } }
+      responses: { '200': { description: OK, content: { application/json: { schema: { $ref: '#/components/schemas/PageVendaResumo' } } } } }
+    post:
+      operationId: criarVenda
+      description: >
+        Preco sempre do servidor. Baixa de estoque atomica e condicional (nunca negativa). Idempotente por operationId.
+      requestBody: { required: true, content: { application/json: { schema: { $ref: '#/components/schemas/VendaRequest' } } } }
+      responses:
+        '201': { description: Criada, content: { application/json: { schema: { $ref: '#/components/schemas/VendaResponse' } } } }
+        '409': { $ref: '#/components/responses/Problem' }
+        '422': { $ref: '#/components/responses/Problem' }
+  /api/v1/vendas/{id}:
+    get:
+      operationId: buscarVenda
+      parameters: [ { $ref: '#/components/parameters/Id' } ]
+      responses: { '200': { description: OK, content: { application/json: { schema: { $ref: '#/components/schemas/VendaResponse' } } } } }
+  /api/v1/vendas/{id}/cancelar:
+    post:
+      operationId: cancelarVenda
+      description: "Permissao: venda:cancelar_finalizada. Devolve o estoque e registra auditoria."
+      parameters: [ { $ref: '#/components/parameters/Id' } ]
+      requestBody: { required: true, content: { application/json: { schema: { $ref: '#/components/schemas/CancelamentoRequest' } } } }
+      responses: { '200': { description: OK, content: { application/json: { schema: { $ref: '#/components/schemas/VendaResponse' } } } }, '409': { $ref: '#/components/responses/Problem' } }
+  /api/v1/dashboard/resumo:
+    get:
+      operationId: resumoDashboard
+      responses: { '200': { description: OK, content: { application/json: { schema: { $ref: '#/components/schemas/Resumo' } } } } }
+  /api/v1/relatorios/vendas.xlsx:
+    get:
+      operationId: relatorioVendas
+      parameters:
+        - { name: dataInicio, in: query, required: true, schema: { type: string, format: date } }
+        - { name: dataFim, in: query, required: true, schema: { type: string, format: date } }
+      responses: { '200': { description: Planilha, content: { application/vnd.openxmlformats-officedocument.spreadsheetml.sheet: { schema: { type: string, format: binary } } } } }
+components:
+  securitySchemes:
+    bearer: { type: http, scheme: bearer, bearerFormat: JWT }
+  parameters:
+    Id: { name: id, in: path, required: true, schema: { type: string, format: uuid } }
+  responses:
+    Problem:
+      description: Erro (RFC 7807)
+      content: { application/problem+json: { schema: { $ref: '#/components/schemas/ProblemDetail' } } }
+  schemas:
+    ProblemDetail:
+      type: object
+      required: [status]
+      properties:
+        status: { type: integer }
+        title: { type: string }
+        detail: { type: string }
+        code: { type: string }
+        requestId: { type: string }
+        errors: { type: object, additionalProperties: { type: string } }
+    LoginRequest:
+      type: object
+      required: [email, senha]
+      properties: { email: { type: string, maxLength: 254 }, senha: { type: string, maxLength: 128 } }
+    RefreshRequest:
+      type: object
+      properties: { refreshToken: { type: string, maxLength: 200 } }
+    UsuarioResumo:
+      type: object
+      required: [id, nome, email, empresa, papeis, permissoes]
+      properties:
+        id: { type: string, format: uuid }
+        nome: { type: string }
+        email: { type: string }
+        empresa: { type: string }
+        papeis: { type: array, items: { type: string } }
+        permissoes: { type: array, items: { type: string } }
+    AuthResponse:
+      type: object
+      required: [accessToken, tokenType, expiresIn, usuario]
+      properties:
+        accessToken: { type: string }
+        tokenType: { type: string }
+        expiresIn: { type: integer, format: int64 }
+        usuario: { $ref: '#/components/schemas/UsuarioResumo' }
+        refreshToken: { type: string, nullable: true, description: Apenas para clientes de dispositivo (X-Client-Type=device) }
+    PerfilRequest:
+      type: object
+      required: [nome]
+      properties: { nome: { type: string, maxLength: 150 } }
+    TrocaSenhaRequest:
+      type: object
+      required: [senhaAtual, novaSenha]
+      properties: { senhaAtual: { type: string }, novaSenha: { type: string, minLength: 10, maxLength: 72 } }
+    CriarUsuarioRequest:
+      type: object
+      required: [nome, email, senha, papelId]
+      properties:
+        nome: { type: string }
+        email: { type: string, format: email }
+        senha: { type: string }
+        papelId: { type: string, format: uuid }
+    AtualizarUsuarioRequest:
+      type: object
+      properties: { ativo: { type: boolean }, papelId: { type: string, format: uuid } }
+    PapelResponse:
+      type: object
+      required: [id, nome, permissoes]
+      properties: { id: { type: string, format: uuid }, nome: { type: string }, permissoes: { type: array, items: { type: string } } }
+    StatusProduto: { type: string, enum: [ATIVO, INATIVO, DESCONTINUADO] }
+    CategoriaRequest:
+      type: object
+      required: [nome]
+      properties: { nome: { type: string, maxLength: 100 }, descricao: { type: string, maxLength: 500 }, icone: { type: string, maxLength: 50 } }
+    CategoriaResponse:
+      type: object
+      required: [id, nome]
+      properties:
+        id: { type: string, format: uuid }
+        nome: { type: string }
+        descricao: { type: string, nullable: true }
+        icone: { type: string, nullable: true }
+        createdAt: { type: string, format: date-time }
+        updatedAt: { type: string, format: date-time }
+    ProdutoCreateRequest:
+      type: object
+      required: [nome, preco, quantidadeEstoque, categoriaId]
+      properties:
+        nome: { type: string, maxLength: 150 }
+        descricao: { type: string, maxLength: 1000 }
+        preco: { type: number, minimum: 0 }
+        quantidadeEstoque: { type: integer, minimum: 0, maximum: 1000000 }
+        categoriaId: { type: string, format: uuid }
+        status: { $ref: '#/components/schemas/StatusProduto' }
+    ProdutoUpdateRequest:
+      type: object
+      required: [nome, preco, categoriaId, status]
+      properties:
+        nome: { type: string, maxLength: 150 }
+        descricao: { type: string, maxLength: 1000 }
+        preco: { type: number, minimum: 0 }
+        categoriaId: { type: string, format: uuid }
+        status: { $ref: '#/components/schemas/StatusProduto' }
+    AjusteEstoqueRequest:
+      type: object
+      required: [delta, motivo]
+      properties: { delta: { type: integer }, motivo: { type: string, maxLength: 200 } }
+    ProdutoResponse:
+      type: object
+      required: [id, nome, preco, quantidadeEstoque, categoriaId, categoria, status]
+      properties:
+        id: { type: string, format: uuid }
+        nome: { type: string }
+        descricao: { type: string, nullable: true }
+        preco: { type: number }
+        quantidadeEstoque: { type: integer }
+        categoriaId: { type: string, format: uuid }
+        categoria: { type: object, required: [id, nome], properties: { id: { type: string, format: uuid }, nome: { type: string } } }
+        status: { $ref: '#/components/schemas/StatusProduto' }
+        createdAt: { type: string, format: date-time }
+        updatedAt: { type: string, format: date-time }
+    ClienteRequest:
+      type: object
+      required: [nome]
+      properties:
+        nome: { type: string, maxLength: 150 }
+        cpfCnpj: { type: string, description: CPF ou CNPJ (numerico ou alfanumerico), com ou sem mascara }
+        telefone: { type: string }
+        email: { type: string, format: email }
+        endereco: { type: string, maxLength: 300 }
+    ClienteResponse:
+      type: object
+      required: [id, nome]
+      properties:
+        id: { type: string, format: uuid }
+        nome: { type: string }
+        cpfCnpj: { type: string, nullable: true, description: Mascarado para quem nao tem cliente:editar }
+        telefone: { type: string, nullable: true }
+        email: { type: string, nullable: true }
+        endereco: { type: string, nullable: true }
+        createdAt: { type: string, format: date-time }
+        updatedAt: { type: string, format: date-time }
+    MeioPagamento: { type: string, enum: [DINHEIRO, PIX, CARTAO_CREDITO, CARTAO_DEBITO, OUTRO], description: Registro manual informado pelo operador; nenhum pagamento e processado nesta fase }
+    StatusVenda: { type: string, enum: [FINALIZADA, CANCELADA] }
+    ItemRequest:
+      type: object
+      required: [produtoId, qtd]
+      properties: { produtoId: { type: string, format: uuid }, qtd: { type: integer, minimum: 1, maximum: 10000 } }
+    VendaRequest:
+      type: object
+      required: [itens]
+      properties:
+        operationId: { type: string, format: uuid, description: 'Idempotencia - repetir a mesma operacao devolve a venda original' }
+        clienteId: { type: string, format: uuid }
+        meioPagamentoInformado: { $ref: '#/components/schemas/MeioPagamento' }
+        itens: { type: array, minItems: 1, maxItems: 200, items: { $ref: '#/components/schemas/ItemRequest' } }
+    CancelamentoRequest:
+      type: object
+      required: [motivo]
+      properties: { motivo: { type: string, maxLength: 300 } }
+    ItemResponse:
+      type: object
+      required: [produtoId, produtoNome, qtd, precoUnitario, subtotal]
+      properties:
+        produtoId: { type: string, format: uuid }
+        produtoNome: { type: string }
+        qtd: { type: integer }
+        precoUnitario: { type: number }
+        subtotal: { type: number }
+    VendaResponse:
+      type: object
+      required: [id, data, status, total, itens]
+      properties:
+        id: { type: string, format: uuid }
+        data: { type: string, format: date-time }
+        status: { $ref: '#/components/schemas/StatusVenda' }
+        total: { type: number }
+        clienteId: { type: string, format: uuid, nullable: true }
+        clienteNome: { type: string, nullable: true }
+        meioPagamentoInformado: { $ref: '#/components/schemas/MeioPagamento' }
+        itens: { type: array, items: { $ref: '#/components/schemas/ItemResponse' } }
+        canceladaEm: { type: string, format: date-time, nullable: true }
+        motivoCancelamento: { type: string, nullable: true }
+    VendaResumo:
+      type: object
+      required: [id, data, status, total, quantidadeItens]
+      properties:
+        id: { type: string, format: uuid }
+        data: { type: string, format: date-time }
+        status: { $ref: '#/components/schemas/StatusVenda' }
+        total: { type: number }
+        clienteId: { type: string, format: uuid, nullable: true }
+        clienteNome: { type: string, nullable: true }
+        meioPagamentoInformado: { $ref: '#/components/schemas/MeioPagamento' }
+        quantidadeItens: { type: integer }
+    Resumo:
+      type: object
+      required: [vendasHoje, faturamentoHoje, faturamentoMes, produtosAtivos, produtosEstoqueBaixo, totalClientes]
+      description: Faturamento = soma das vendas FINALIZADAS (nao e saldo de caixa nem lucro)
+      properties:
+        vendasHoje: { type: integer, format: int64 }
+        faturamentoHoje: { type: number }
+        faturamentoMes: { type: number }
+        produtosAtivos: { type: integer, format: int64 }
+        produtosEstoqueBaixo: { type: integer, format: int64 }
+        totalClientes: { type: integer, format: int64 }
+    PageProduto:
+      type: object
+      required: [content, page, size, totalElements, totalPages, last]
+      properties:
+        content: { type: array, items: { $ref: '#/components/schemas/ProdutoResponse' } }
+        page: { type: integer }
+        size: { type: integer }
+        totalElements: { type: integer, format: int64 }
+        totalPages: { type: integer }
+        last: { type: boolean }
+    PageCliente:
+      type: object
+      required: [content, page, size, totalElements, totalPages, last]
+      properties:
+        content: { type: array, items: { $ref: '#/components/schemas/ClienteResponse' } }
+        page: { type: integer }
+        size: { type: integer }
+        totalElements: { type: integer, format: int64 }
+        totalPages: { type: integer }
+        last: { type: boolean }
+    PageVendaResumo:
+      type: object
+      required: [content, page, size, totalElements, totalPages, last]
+      properties:
+        content: { type: array, items: { $ref: '#/components/schemas/VendaResumo' } }
+        page: { type: integer }
+        size: { type: integer }
+        totalElements: { type: integer, format: int64 }
+        totalPages: { type: integer }
+        last: { type: boolean }

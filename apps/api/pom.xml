@@ -7,7 +7,7 @@
     <groupId>org.springframework.boot</groupId>
     <artifactId>spring-boot-starter-parent</artifactId>
     <!-- ATENCAO: confirme a ultima versao suportada em start.spring.io antes de producao (ver docs/FASE0_RELATORIO.md) -->
-    <version>3.5.6</version>
+    <version>4.2.1</version>
     <relativePath/>
   </parent>
 

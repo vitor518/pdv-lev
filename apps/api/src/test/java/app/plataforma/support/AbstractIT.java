@@ -3,11 +3,13 @@ package app.plataforma.support;
 import com.fasterxml.jackson.databind.JsonNode;
 import com.fasterxml.jackson.databind.ObjectMapper;
 import java.time.Clock;
+import org.junit.jupiter.api.BeforeEach;
 import org.springframework.beans.factory.annotation.Autowired;
 import org.springframework.boot.test.autoconfigure.web.servlet.AutoConfigureMockMvc;
 import org.springframework.boot.test.context.SpringBootTest;
 import org.springframework.boot.test.context.TestConfiguration;
 import org.springframework.context.annotation.Bean;
+import org.springframework.context.annotation.Import;
 import org.springframework.context.annotation.Primary;
 import org.springframework.http.MediaType;
 import org.springframework.test.context.ActiveProfiles;
@@ -23,6 +25,7 @@ import static org.springframework.test.web.servlet.request.MockMvcRequestBuilder
 @SpringBootTest
 @AutoConfigureMockMvc
 @ActiveProfiles("test")
+@Import(AbstractIT.ClockConfig.class)
 public abstract class AbstractIT {
 
     // Singleton: iniciado uma unica vez para toda a suite. Nao usar @Container/@Testcontainers aqui:
@@ -41,8 +44,10 @@ public abstract class AbstractIT {
         r.add("spring.datasource.password", PG::getPassword);
     }
 
+    // Importada explicitamente acima: @TestConfiguration aninhada em classe abstrata
+    // nao e detectada automaticamente nas subclasses, e o Clock de producao acabava injetado.
     @TestConfiguration
-    static class ClockConfig {
+    public static class ClockConfig {
         @Bean
         @Primary
         MutableClock testClock() {
@@ -57,6 +62,11 @@ public abstract class AbstractIT {
 
     protected MutableClock clock() {
         return (MutableClock) clock;
+    }
+
+    @BeforeEach
+    void resetClock() {
+        clock().reset();
     }
 
     protected MvcResult loginResult(String email, String senha) throws Exception {

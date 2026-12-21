@@ -61,6 +61,13 @@
       <plugin>
         <groupId>org.apache.maven.plugins</groupId>
         <artifactId>maven-failsafe-plugin</artifactId>
+        <configuration>
+          <!-- Docker Engine 29+ rejeita API menor que 1.44; o docker-java do
+               Testcontainers 1.21 pede 1.32 por padrao e o CI quebra ao subir o container. -->
+          <environmentVariables>
+            <DOCKER_API_VERSION>1.44</DOCKER_API_VERSION>
+          </environmentVariables>
+        </configuration>
         <executions>
           <execution>
             <goals>

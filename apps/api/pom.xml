@@ -66,7 +66,11 @@
                Testcontainers 1.21 pede 1.32 por padrao e o CI quebra ao subir o container. -->
           <environmentVariables>
             <DOCKER_API_VERSION>1.44</DOCKER_API_VERSION>
+            <TESTCONTAINERS_RYUK_DISABLED>true</TESTCONTAINERS_RYUK_DISABLED>
           </environmentVariables>
+          <systemPropertyVariables>
+            <DOCKER_API_VERSION>1.44</DOCKER_API_VERSION>
+          </systemPropertyVariables>
         </configuration>
         <executions>
           <execution>

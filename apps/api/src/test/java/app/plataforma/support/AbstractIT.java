@@ -16,8 +16,6 @@ import org.springframework.test.context.DynamicPropertySource;
 import org.springframework.test.web.servlet.MockMvc;
 import org.springframework.test.web.servlet.MvcResult;
 import org.testcontainers.containers.PostgreSQLContainer;
-import org.testcontainers.junit.jupiter.Container;
-import org.testcontainers.junit.jupiter.Testcontainers;
 
 import static org.springframework.test.web.servlet.request.MockMvcRequestBuilders.post;
 
@@ -25,11 +23,16 @@ import static org.springframework.test.web.servlet.request.MockMvcRequestBuilder
 @SpringBootTest
 @AutoConfigureMockMvc
 @ActiveProfiles("test")
-@Testcontainers
 public abstract class AbstractIT {
 
-    @Container
+    // Singleton: iniciado uma unica vez para toda a suite. Nao usar @Container/@Testcontainers aqui:
+    // a extensao encerraria o contêiner ao fim de cada classe IT, mas o Spring cacheia o
+    // ApplicationContext/DataSource apontando para a porta antiga, quebrando as classes seguintes.
     static final PostgreSQLContainer<?> PG = new PostgreSQLContainer<>("postgres:16-alpine");
+
+    static {
+        PG.start();
+    }
 
     @DynamicPropertySource
     static void db(DynamicPropertyRegistry r) {
